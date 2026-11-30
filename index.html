@@ -19,6 +19,32 @@
 <link rel="stylesheet" href="css/icons.css">
 </head>
 <body>
+<div id="smp-splash" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="d" pathLength="1" d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/><circle class="w" cx="9" cy="21" r="1.9"/><circle class="w" cx="20" cy="21" r="1.9"/></svg><div class="n">Smart <b>Market</b> Pro</div><div class="b"><i></i></div></div>
+<style>
+#smp-splash{position:fixed;inset:0;z-index:2147483000;background:#070b10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .4s ease}
+#smp-splash.hide{opacity:0;pointer-events:none}
+#smp-splash svg{width:108px;height:108px;overflow:visible;fill:none;stroke:#e6edf3;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;animation:smpIn .95s cubic-bezier(.2,.8,.2,1) both}
+#smp-splash .d{stroke:#00e676;stroke-dasharray:1;stroke-dashoffset:1;animation:smpDraw .9s .1s ease forwards}
+#smp-splash .w{stroke:#00e676;stroke-dasharray:1.6 1.2;transform-box:fill-box;transform-origin:center;animation:smpSpin .95s linear}
+#smp-splash .n{color:#e6edf3;font:800 1.05rem 'Syne',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:0;animation:smpName .7s .95s ease forwards}
+#smp-splash .n b{color:#00e676}
+#smp-splash .b{width:130px;height:3px;background:#1b2530;border-radius:3px;overflow:hidden}
+#smp-splash .b i{display:block;height:100%;width:0;background:#00e676;animation:smpLoad 1.5s .5s ease forwards}
+@keyframes smpIn{from{transform:translateX(-170px)}to{transform:none}}
+@keyframes smpDraw{to{stroke-dashoffset:0}}
+@keyframes smpSpin{to{transform:rotate(720deg)}}
+@keyframes smpName{from{opacity:0;letter-spacing:.35em}to{opacity:1;letter-spacing:.12em}}
+@keyframes smpLoad{to{width:100%}}
+@media (prefers-reduced-motion:reduce){#smp-splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+<script>
+(function(){var s=document.getElementById('smp-splash');if(!s)return;
+try{if(sessionStorage.getItem('SMP_SPLASH')){s.remove();return}sessionStorage.setItem('SMP_SPLASH','1')}catch(e){}
+var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function out(){s.classList.add('hide');setTimeout(function(){s.remove()},450)}
+s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
+</script>
+
 <div id="print-area"></div>
 
 <!-- AUTH -->
