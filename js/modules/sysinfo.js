@@ -17,6 +17,7 @@ const SysInfo = {
     }
     const info=[
       ['Version','Smart Market Pro v7.8'],
+      ['Mise en page', (() => { const o = typeof FitGuard !== 'undefined' && FitGuard.last(); return o ? ('dépassement ' + (o.fixed ? 'corrigé' : 'détecté') + ' : ' + o.el + ' (' + o.tab + ')') : 'OK'; })()],
       ['Commerce',Settings.data.shopName||'—'],
       ['Devise',Settings.getCurrency()],
       ['Produits',`${DB.data.items.length} référence(s)`],
