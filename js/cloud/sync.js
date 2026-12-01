@@ -144,11 +144,13 @@ const Sync = {
   /* ---------- Réception ---------- */
   async _pull() {
     const first = !this.store.pull, PAGE = 1000, idx = {}, del = {};
+    // Lecture complète (sans filtre de date) au démarrage puis toutes les 10 min : rattrape les suppressions et modifications que le filtre « depuis la dernière fois » peut manquer
+    const full = !!this._forceFull || !this.store.fullAt || Date.now() - this.store.fullAt > 600000;
     let from = 0, maxTs = this.store.pull, changed = false;
     for (;;) {
       let q = this.c.from('records').select('kind,id,data,deleted,updated_at').eq('shop_id', this.shop)
         .order('updated_at', { ascending: true }).order('kind').order('id').range(from, from + PAGE - 1);
-      if (this.store.pull) q = q.gte('updated_at', this.store.pull);
+      if (this.store.pull && !full) q = q.gte('updated_at', this.store.pull);
       const { data, error } = await q;
       if (error) throw error;
       this._applying = true;
@@ -162,6 +164,7 @@ const Sync = {
     }
     for (const k in del) { const ids = del[k]; if (ids.size) DB.data[k] = DB.data[k].filter(r => !ids.has(String(r.id))); }
     this.store.pull = maxTs;
+    if (full) { this.store.fullAt = Date.now(); this._forceFull = false; }
     if (this._drainAll()) changed = true;
     if (changed) { this._applying = true; this._orig(); this._applying = false; }
     return changed;
@@ -272,7 +275,8 @@ const Sync = {
     if (this._drainAll()) { this._applying = true; this._orig(); this._applying = false; }
     const { up, dels } = this._diff();
     const base = Object.keys(h).filter(k => k.indexOf('stock:') !== 0).length;
-    if (dels.length > 20 && dels.length > base * 0.5) {   // garde-fou : disparition massive
+    const massOK = this._massOK; this._massOK = false;
+    if (!massOK && dels.length > 20 && dels.length > base * 0.5) {   // garde-fou : disparition massive (sauf restauration confirmée par l'utilisateur)
       if (!confirm(dels.length + ' éléments ont disparu de cet appareil.\nLes supprimer aussi du cloud ?\n\nOK = supprimer partout\nAnnuler = les récupérer depuis le cloud')) {
         dels.forEach(d => delete h[d.k]); this.store.pull = null; dels.length = 0; this.schedule(500);
       }
@@ -293,6 +297,61 @@ const Sync = {
       });
       this._save();
     }
+  },
+
+  /* ---------- Outils de réparation ---------- */
+  // Relit tout le cloud et applique ce qui manquait (suppressions, modifications)
+  async fullResync() {
+    if (!this.ready()) return { ok: false, reason: 'noready' };
+    if (!navigator.onLine) return { ok: false, reason: 'offline' };
+    this._forceFull = true; this.store.fullAt = 0; this._save();
+    await this.now();
+    return { ok: true };
+  },
+  // Le cloud devient identique à CET appareil : tout ce qui n'est pas ici est supprimé du cloud, tout ce qui est ici est renvoyé
+  async alignCloud() {
+    if (!this.ready()) return { ok: false, reason: 'noready' };
+    if (!navigator.onLine) return { ok: false, reason: 'offline' };
+    if (CloudAuth.ctx && CloudAuth.ctx.role === 'seller') return { ok: false, reason: 'role' };
+    for (let i = 0; this._running && i < 40; i++) await new Promise(r => setTimeout(r, 250));
+    clearTimeout(this._timer); this._running = true;
+    try {
+      this._account();
+      const local = this._snapshot(), rows = [], PAGE = 1000; let from = 0;
+      for (;;) {
+        const { data, error } = await this.c.from('records').select('kind,id').eq('shop_id', this.shop).eq('deleted', false)
+          .order('kind').order('id').range(from, from + PAGE - 1);
+        if (error) throw error;
+        data.forEach(r => { const k = r.kind + ':' + r.id; if (this.ARR.indexOf(r.kind) >= 0 && !local[k]) rows.push({ k, del: true, row: { shop_id: this.shop, kind: r.kind, id: r.id, data: {}, deleted: true } }); });
+        if (data.length < PAGE) break; from += PAGE;
+      }
+      for (let i = 0; i < rows.length; i += 200) {
+        if ((await this._upsertRows(rows.slice(i, i + 200))).length) return { ok: false, reason: 'refused' };
+      }
+      const st = this.store;                                                  // tout renvoyer depuis cet appareil
+      Object.keys(st.h).forEach(k => { if (k.indexOf('meta:') !== 0 && k.indexOf('stock:') !== 0) delete st.h[k]; });
+      st.rej = {}; st.fullAt = 0; this._save();
+    } catch (e) { console.warn('[Sync.alignCloud]', e); return { ok: false, reason: 'error' }; }
+    finally { this._running = false; }
+    this._massOK = true;
+    await this.now();
+    return { ok: true };
+  },
+
+  // Boutons de l'écran Système
+  async uiResync() {
+    UI.toast('Synchronisation complète…', 'warning');
+    const r = await this.fullResync();
+    if (r.ok) { UI.renderAll(); UI.toast('Synchronisation terminée.', 'success'); }
+    else UI.toast(r.reason === 'offline' ? 'Connexion internet requise.' : 'Synchronisation impossible pour le moment.', 'danger');
+  },
+  async uiAlign() {
+    if (!await SmpModal.confirm('Le cloud va devenir identique à CET appareil : les produits, ventes et dépenses qui ne sont pas ici seront supprimés sur tous les autres appareils.\n\nÀ utiliser seulement si cet appareil a les bonnes données.', { title: 'Utiliser cet appareil comme référence', icon: '⚠️', okLabel: 'Aligner le cloud', okClass: 'btn-warning' })) return;
+    UI.toast('Alignement du cloud…', 'warning');
+    const r = await this.alignCloud();
+    const m = { offline: 'Connexion internet requise.', role: 'Réservé au propriétaire.', refused: 'Le serveur a refusé (abonnement ou droits).' };
+    if (r.ok) { UI.renderAll(); UI.toast('Le cloud est maintenant identique à cet appareil.', 'success'); }
+    else UI.toast(m[r.reason] || 'Échec de l\'alignement. Réessaie avec une bonne connexion.', 'danger');
   },
 
   /* ---------- Remise à zéro du cloud ---------- */

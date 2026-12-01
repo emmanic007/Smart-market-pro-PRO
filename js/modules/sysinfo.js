@@ -29,7 +29,8 @@ const SysInfo = {
       ['Session',Auth.currentUser?`${Auth.currentUser.name} (${Auth.currentUser.role})`:'—'],
       ['Dernier backup',localStorage.getItem('SMP_LAST_BACKUP')||'—'],
     ];
-    c.innerHTML=info.map(([k,v])=>`<div style="display:flex;gap:14px"><span style="color:var(--text3);min-width:130px;flex-shrink:0">${Utils.esc(k)}</span><span>${Utils.esc(String(v))}</span></div>`).join('');
+    c.innerHTML=info.map(([k,v])=>`<div style="display:flex;gap:14px"><span style="color:var(--text3);min-width:130px;flex-shrink:0">${Utils.esc(k)}</span><span>${Utils.esc(String(v))}</span></div>`).join('') +
+      ((typeof Sync !== 'undefined' && Sync.ready()) ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-secondary btn-sm" onclick="Sync.uiResync()">Resynchroniser avec le cloud</button><button class="btn btn-ghost btn-sm" onclick="Sync.uiAlign()">Utiliser cet appareil comme référence</button></div>' : '');
   }
 };
 
