@@ -2,8 +2,25 @@
 const RecoveryManager = {
   MASTER_KEY: 'SMP_MASTER_V76',
 
+  /* Compte en ligne : le code maître est calculé à partir de la boutique, donc identique sur tous les appareils */
+  _derived() {
+    try {
+      const ctx = (typeof CloudAuth !== 'undefined' && CloudAuth.ctx) || JSON.parse(localStorage.getItem('SMP_CLOUD_CTX') || 'null');
+      const id = ctx && ctx.shopId; if (!id) return null;
+      const s = 'SMPMASTER|' + id; let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+      for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let n = [h1 >>> 0, h2 >>> 0], code = 'SMP-';
+      for (let i = 0; i < 6; i++) { code += chars[n[i % 2] & 31]; n[i % 2] = n[i % 2] >>> 5; }
+      return code;
+    } catch (_) { return null; }
+  },
+
   /* Génère et stocke le code maître à la première utilisation */
   generateMasterCode() {
+    const d = this._derived();
+    if (d) { localStorage.setItem(this.MASTER_KEY, d); return d; }
     // Migration depuis ancienne clé
     const legacy = localStorage.getItem('SMP_MASTER_V72') || localStorage.getItem('SMP_MASTER_V71');
     if (legacy && !localStorage.getItem(this.MASTER_KEY)) {
@@ -19,7 +36,7 @@ const RecoveryManager = {
     return code;
   },
 
-  getMasterCode() { return localStorage.getItem(this.MASTER_KEY); },
+  getMasterCode() { return this._derived() || localStorage.getItem(this.MASTER_KEY); },
 
   show() {
     const modal = document.getElementById('recovery-modal');
