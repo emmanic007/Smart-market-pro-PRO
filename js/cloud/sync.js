@@ -300,13 +300,38 @@ const Sync = {
   },
 
   /* ---------- Outils de réparation ---------- */
+  // Remet le stock de cet appareil d'accord avec les mouvements du cloud (en gardant les ventes pas encore envoyées)
+  async _reconcileStock() {
+    const rows = [], PAGE = 1000; let from = 0;
+    for (;;) {
+      const { data, error } = await this.c.from('records').select('id,data').eq('shop_id', this.shop).eq('kind', 'stock').eq('deleted', false).order('id').range(from, from + PAGE - 1);
+      if (error) throw error;
+      rows.push(...data);
+      if (data.length < PAGE) break; from += PAGE;
+    }
+    const st = this.store, sums = {}, hasInit = {};
+    rows.forEach(r => { const d = r.data || {}; sums[d.i] = this._r((sums[d.i] || 0) + (Number(d.d) || 0)); if (String(r.id).indexOf('init_') === 0) hasInit[d.i] = true; st.h['stock:' + r.id] = '1'; });
+    let n = 0;
+    DB.data.items.forEach(it => {
+      if (!hasInit[it.id]) return;                                              // sans stock de départ dans le cloud : on ne touche pas
+      const q = st.q[it.id], cur = Number(it.qty) || 0, pending = q === undefined ? 0 : cur - q;   // vente locale pas encore envoyée
+      const target = this._r(sums[it.id] + pending);
+      if (Math.abs(cur - target) > 1e-6) { it.qty = target; n++; }
+      st.q[it.id] = sums[it.id];
+    });
+    st.orph = {};
+    this._applying = true; this._orig(); this._applying = false; this._save();
+    return n;
+  },
+
   // Relit tout le cloud et applique ce qui manquait (suppressions, modifications)
   async fullResync() {
     if (!this.ready()) return { ok: false, reason: 'noready' };
     if (!navigator.onLine) return { ok: false, reason: 'offline' };
     this._forceFull = true; this.store.fullAt = 0; this._save();
     await this.now();
-    return { ok: true };
+    let fixed = 0; try { fixed = await this._reconcileStock(); } catch (e) { console.warn('[reconcileStock]', e); }
+    return { ok: true, fixed };
   },
   // Le cloud devient identique à CET appareil : tout ce qui n'est pas ici est supprimé du cloud, tout ce qui est ici est renvoyé
   async alignCloud() {
@@ -351,11 +376,12 @@ const Sync = {
     this._applying = false;
     st.h = {}; st.q = {}; st.pend = []; st.orph = {}; st.rej = {}; st.pull = null; st.fullAt = 0; this._save();
     await this.now();
-    return { ok: true };
+    let fixed = 0; try { fixed = await this._reconcileStock(); } catch (e) { console.warn('[reconcileStock]', e); }
+    return { ok: true, fixed };
   },
 
   /* ---------- Diagnostic : compare cet appareil au cloud ---------- */
-  BUILD: 'etape34',
+  BUILD: 'etape35',
   async diagnose() {
     if (!this.ready()) return 'Mode local : pas de cloud à comparer.';
     if (!navigator.onLine) return 'Hors connexion : diagnostic impossible.';
@@ -406,14 +432,14 @@ const Sync = {
   async uiResync() {
     UI.toast('Synchronisation complète…', 'warning');
     const r = await this.fullResync();
-    if (r.ok) { UI.renderAll(); UI.toast('Synchronisation terminée.', 'success'); }
+    if (r.ok) { UI.renderAll(); UI.toast('Synchronisation terminée' + (r.fixed ? ' : ' + r.fixed + ' stock(s) corrigé(s).' : '.'), 'success'); }
     else UI.toast(r.reason === 'offline' ? 'Connexion internet requise.' : 'Synchronisation impossible pour le moment.', 'danger');
   },
   async uiAdopt() {
     if (!await SmpModal.confirm('Les données de CET appareil seront remplacées par celles du cloud. Les modifications de cet appareil qui n\'ont pas été envoyées seront perdues.\n\nUne sauvegarde est conseillée avant.', { title: 'Reprendre les données du cloud', icon: '⚠️', okLabel: 'Remplacer', okClass: 'btn-warning' })) return;
     UI.toast('Chargement depuis le cloud…', 'warning');
     const r = await this.adoptCloud();
-    if (r.ok) { UI.renderAll(); UI.toast('Cet appareil est maintenant identique au cloud.', 'success'); }
+    if (r.ok) { UI.renderAll(); UI.toast('Cet appareil est maintenant identique au cloud' + (r.fixed ? ' (' + r.fixed + ' stock(s) corrigé(s)).' : '.'), 'success'); }
     else UI.toast(r.reason === 'offline' ? 'Connexion internet requise.' : 'Impossible pour le moment.', 'danger');
   },
   async uiAlign() {
