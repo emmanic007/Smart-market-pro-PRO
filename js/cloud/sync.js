@@ -338,12 +338,35 @@ const Sync = {
     return { ok: true };
   },
 
+  // Cet appareil abandonne ses données locales et reprend exactement celles du cloud
+  async adoptCloud() {
+    if (!this.ready()) return { ok: false, reason: 'noready' };
+    if (!navigator.onLine) return { ok: false, reason: 'offline' };
+    for (let i = 0; this._running && i < 40; i++) await new Promise(r => setTimeout(r, 250));
+    clearTimeout(this._timer);
+    const st = this.store;
+    this._applying = true;
+    this.ARR.forEach(k => { DB.data[k] = []; });
+    this._orig();
+    this._applying = false;
+    st.h = {}; st.q = {}; st.pend = []; st.orph = {}; st.rej = {}; st.pull = null; st.fullAt = 0; this._save();
+    await this.now();
+    return { ok: true };
+  },
+
   // Boutons de l'écran Système
   async uiResync() {
     UI.toast('Synchronisation complète…', 'warning');
     const r = await this.fullResync();
     if (r.ok) { UI.renderAll(); UI.toast('Synchronisation terminée.', 'success'); }
     else UI.toast(r.reason === 'offline' ? 'Connexion internet requise.' : 'Synchronisation impossible pour le moment.', 'danger');
+  },
+  async uiAdopt() {
+    if (!await SmpModal.confirm('Les données de CET appareil seront remplacées par celles du cloud. Les modifications de cet appareil qui n\'ont pas été envoyées seront perdues.\n\nUne sauvegarde est conseillée avant.', { title: 'Reprendre les données du cloud', icon: '⚠️', okLabel: 'Remplacer', okClass: 'btn-warning' })) return;
+    UI.toast('Chargement depuis le cloud…', 'warning');
+    const r = await this.adoptCloud();
+    if (r.ok) { UI.renderAll(); UI.toast('Cet appareil est maintenant identique au cloud.', 'success'); }
+    else UI.toast(r.reason === 'offline' ? 'Connexion internet requise.' : 'Impossible pour le moment.', 'danger');
   },
   async uiAlign() {
     if (!await SmpModal.confirm('Le cloud va devenir identique à CET appareil : les produits, ventes et dépenses qui ne sont pas ici seront supprimés sur tous les autres appareils.\n\nÀ utiliser seulement si cet appareil a les bonnes données.', { title: 'Utiliser cet appareil comme référence', icon: '⚠️', okLabel: 'Aligner le cloud', okClass: 'btn-warning' })) return;
