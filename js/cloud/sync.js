@@ -354,6 +354,54 @@ const Sync = {
     return { ok: true };
   },
 
+  /* ---------- Diagnostic : compare cet appareil au cloud ---------- */
+  BUILD: 'etape34',
+  async diagnose() {
+    if (!this.ready()) return 'Mode local : pas de cloud à comparer.';
+    if (!navigator.onLine) return 'Hors connexion : diagnostic impossible.';
+    const rows = [], PAGE = 1000; let from = 0;
+    for (;;) {
+      const { data, error } = await this.c.from('records').select('kind,id,data,deleted').eq('shop_id', this.shop).order('kind').order('id').range(from, from + PAGE - 1);
+      if (error) return 'Erreur de lecture du cloud : ' + (error.message || error.code);
+      rows.push(...data);
+      if (data.length < PAGE) break; from += PAGE;
+    }
+    const alive = rows.filter(r => !r.deleted), by = k => alive.filter(r => r.kind === k);
+    const D = DB.data, st = this.store, r2 = n => Math.round((Number(n) || 0) * 100) / 100, sum = (a, f) => a.reduce((s, x) => s + (Number(f(x)) || 0), 0);
+    const cSalesAll = by('sales'), cSalesAct = cSalesAll.filter(r => !(r.data && (r.data.deleted || r.data.returned)));
+    const lSalesAct = DB.activeSales();
+    // stock : somme des mouvements du cloud par produit
+    const cq = {}; by('stock').forEach(r => { const d = r.data || {}; cq[d.i] = r2((cq[d.i] || 0) + (Number(d.d) || 0)); });
+    const lItems = new Set(D.items.map(i => i.id)), cItems = new Set(by('items').map(r => r.id));
+    const diffQty = D.items.filter(i => cItems.has(i.id) && Math.abs(r2(i.qty) - r2(cq[i.id] || 0)) > 0.0001).map(i => i.name + ' : ici ' + r2(i.qty) + ' / cloud ' + r2(cq[i.id] || 0));
+    const ids = (a) => new Set(a.map(x => x.id)), ls = ids(D.sales), cs = ids(cSalesAll);
+    const L = [
+      'Diagnostic ' + this.BUILD + ' — ' + new Date().toLocaleString('fr-FR'),
+      'Appareil : ' + (/Android/.test(navigator.userAgent) ? 'Android' : /Windows/.test(navigator.userAgent) ? 'Windows' : 'autre') + ' | boutique ' + String(this.shop).slice(0, 8) + ' | rôle ' + ((CloudAuth.ctx && CloudAuth.ctx.role) || '?'),
+      '',
+      'ICI : produits ' + D.items.length + ' (en alerte ' + D.items.filter(i => i.qty <= (i.min || 0)).length + ') | ventes actives ' + lSalesAct.length + ' (CA ' + r2(sum(lSalesAct, s => s.total)) + ') | dépenses ' + D.expenses.length + ' | retours ' + D.returns.length + ' | fournisseurs ' + D.suppliers.length,
+      'CLOUD : produits ' + cItems.size + ' | ventes actives ' + cSalesAct.length + ' (CA ' + r2(sum(cSalesAct, r => r.data && r.data.total)) + ') | dépenses ' + by('expenses').length + ' | retours ' + by('returns').length + ' | fournisseurs ' + by('suppliers').length + ' | mouvements stock ' + by('stock').length,
+      '',
+      'Produits ici absents du cloud : ' + [...lItems].filter(x => !cItems.has(x)).length + ' | du cloud absents ici : ' + [...cItems].filter(x => !lItems.has(x)).length,
+      'Ventes ici absentes du cloud : ' + [...ls].filter(x => !cs.has(x)).length + ' | du cloud absentes ici : ' + [...cs].filter(x => !ls.has(x)).length,
+      'Stock différent du cloud : ' + diffQty.length + ' produit(s)' + (diffQty.length ? ' → ' + diffQty.slice(0, 8).join(' ; ') : ''),
+      '',
+      'SYNCHRO : curseur ' + (st.pull || '—') + ' | lecture complète ' + (st.fullAt ? new Date(st.fullAt).toLocaleTimeString('fr-FR') : '—') + ' | mouvements en attente ' + (st.pend || []).length + ' | refusés ' + Object.keys(st.rej || {}).length + ' | orphelins ' + Object.keys(st.orph || {}).length + ' | suivis ' + Object.keys(st.h || {}).length
+    ];
+    return L.join('\n');
+  },
+  async uiDiag() {
+    UI.toast('Diagnostic en cours…', 'warning');
+    const txt = await this.diagnose();
+    document.getElementById('diag-overlay')?.remove();
+    const d = document.createElement('div');
+    d.id = 'diag-overlay';
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto';
+    d.innerHTML = '<div style="background:var(--bg2,#0b1117);border:1px solid var(--border,#2a3441);border-radius:16px;padding:14px;width:100%;max-width:560px;margin:auto"><pre id="diag-pre" style="white-space:pre-wrap;word-break:break-word;font-size:.7rem;margin:0 0 10px;line-height:1.5"></pre><div style="display:flex;gap:8px"><button class="btn btn-secondary" style="flex:1" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById(\'diag-pre\').textContent);UI.toast(\'Copié\',\'success\')">Copier</button><button class="btn btn-primary" style="flex:1" onclick="document.getElementById(\'diag-overlay\').remove()">Fermer</button></div></div>';
+    document.body.appendChild(d);
+    document.getElementById('diag-pre').textContent = txt;
+  },
+
   // Boutons de l'écran Système
   async uiResync() {
     UI.toast('Synchronisation complète…', 'warning');
