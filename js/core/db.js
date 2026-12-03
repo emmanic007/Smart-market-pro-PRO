@@ -39,6 +39,8 @@ const DB = {
       localStorage.setItem(this.KEY, JSON.stringify(this.data));
     } catch(e) { try { UI.toast(I18n.t('toast_err_storage_low'),'danger'); } catch(_) { console.error('[DB] save:',e); } }
   },
+  // Liquidités en caisse = fond de caisse + encaissé (ventes − dettes) − dépenses
+  cash() { return (this.data.cashInit||0) + this.activeSales().reduce((t,s)=>t+(s.total||0)-(s.debt||0),0) - (this.data.expenses||[]).reduce((t,e)=>t+(e.amount||0),0); },
   activeSales() { return this.data.sales.filter(s=>!s.deleted && !s.returned); },
   salesInPeriod(p) { const start=Utils.periodStart(p); return this.activeSales().filter(s=>new Date(s.date).getTime()>=start); }
 };

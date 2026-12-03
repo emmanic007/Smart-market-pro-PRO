@@ -134,7 +134,7 @@ const EODSummary = {
     const ca      = sales.reduce((t, s) => t + s.total,  0);
     const profit  = sales.reduce((t, s) => t + s.profit, 0);
     const debt    = sales.reduce((t, s) => t + s.debt,   0);
-    const paid    = sales.reduce((t, s) => t + (s.paid||0), 0);
+    const paid    = sales.reduce((t, s) => t + (s.paid !== undefined ? s.paid : Math.max(0, (s.total||0) - (s.debt||0))), 0);   // encaissé = total − dette (les ventes n'enregistrent pas « paid »)
     const margin  = ca > 0 ? ((profit / ca) * 100).toFixed(1) : '0';
     const exps    = (DB.data.expenses || []).filter(e => inRange(e.date||0));
     const expT    = exps.reduce((t, e) => t + e.amount, 0);

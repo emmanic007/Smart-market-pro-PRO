@@ -106,7 +106,7 @@ Nom: "${Settings.data.shopName || 'Non défini'}" | Devise: ${curr} | Date: ${ne
 === MÉTRIQUES FINANCIÈRES ===
 CA total: ${ca}${curr} | CA aujourd'hui: ${caT}${curr}
 Profit total: ${pft}${curr} | Marge globale: ${margin}%
-Dettes cumulées: ${debt}${curr} | Liquidités: ${Utils.currency(DB.data.cashInit+(ca-debt))}
+Dettes cumulées: ${debt}${curr} | Liquidités: ${Utils.currency(DB.cash())}
 CA semaine actuelle: ${week1}${curr} (${weekTrend>0?'+':''}${weekTrend}% vs semaine précédente)
 Objectif journalier: ${DB.data.dailyObjective||'non défini'}${curr}
 
@@ -551,7 +551,7 @@ Que souhaitez-vous analyser ?`;
         </div>
         <div style="background:var(--sur2);border:1px solid var(--border);border-radius:var(--rmd);padding:12px">
           <div style="font-family:var(--fm);font-size:.6rem;color:var(--text3);text-transform:uppercase;margin-bottom:4px">Liquidités</div>
-          <div style="font-weight:700;color:var(--accent)">${Utils.currency(DB.data.cashInit+(ca-debt))}</div>
+          <div style="font-weight:700;color:var(--accent)">${Utils.currency(DB.cash())}</div>
           <div style="font-size:.72rem;color:var(--text3)">Disponible</div>
         </div>
       </div>`;

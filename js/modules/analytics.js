@@ -63,7 +63,7 @@ const Analytics = {
     se('st-ca',   Utils.currency(ca));
     se('st-pft',  Utils.currency(pft));
     se('st-debt', Utils.currency(debt));
-    se('st-cash', Utils.currency(DB.data.cashInit+(ca-debt)));
+    se('st-cash', Utils.currency(DB.cash()));
     se('st-margin-sub', `Marge nette : ${margin}%`);
 
     // Cartes dashboard home

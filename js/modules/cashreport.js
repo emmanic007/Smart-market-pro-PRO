@@ -10,7 +10,8 @@ const CashReport = {
     const caToday = todayS.reduce((t,s) => t+s.total, 0);
     const debtT   = todayS.reduce((t,s) => t+s.debt, 0);
     const cashIn  = caToday - debtT;
-    const theo    = fond + cashIn;
+    const expToday = (DB.data.expenses||[]).filter(e => new Date(e.date||0).toDateString()===today).reduce((t,e) => t+(e.amount||0), 0);
+    const theo    = fond + cashIn - expToday;
     const ecart   = counted - theo;
     const card    = document.getElementById('cr-result-card');
     const content = document.getElementById('cr-result-content');
@@ -51,6 +52,7 @@ const CashReport = {
         • ${I18n.t('nav_sales')} : ${todayS.length} | ${I18n.t('cr_total_ca')} : ${Utils.currency(caToday)}<br>
         • ${I18n.t('cr_uncollected_credits')} : −${Utils.currency(debtT)}<br>
         • <strong>${I18n.t('cr_actually_collected')} : ${Utils.currency(cashIn)}</strong><br>
+        • ${I18n._lang==='en'?'Expenses paid today':'Dépenses du jour'} : −${Utils.currency(expToday)}<br>
         • ${I18n.t('lbl_date')} : ${new Date().toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
       </div>`;
     card.style.display = '';
