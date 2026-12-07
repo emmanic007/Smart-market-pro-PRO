@@ -1,6 +1,6 @@
 'use strict';
 const Stock = {
-  add() {
+  async add() {
     const name=document.getElementById('i-name')?.value.trim();
     const code=document.getElementById('i-code')?.value.trim();
     const buy=Utils.num(document.getElementById('i-buy')?.value);
@@ -17,6 +17,7 @@ const Stock = {
     if (isNaN(buy)||buy<0)   return UI.toast(I18n.t('toast_err_buy_price_invalid'),'danger');
     if (isNaN(sell)||sell<0) return UI.toast(I18n.t('toast_err_sell_price_invalid'),'danger');
     if (isNaN(qty)||qty<=0)  return UI.toast(I18n.t('toast_err_qty_invalid'),'danger');
+    if (!packed && sell>0 && buy>=sell && !await StockFix.confirmBuy(buy,sell)) return;   // prix d'un lot saisi pour une unité ?
     let buyU=buy, sellU=sell, fmtNew=null;
     if (packed) { // quantité et prix d'achat comptés par conditionnement
       buyU=Formats.r(buy/packN); qty=Formats.r(qty*packN);
@@ -79,7 +80,7 @@ const Stock = {
     if (ov) ov.style.display = 'none';
   },
 
-  saveEdit() {
+  async saveEdit() {
     const id   = document.getElementById('edit-stock-id')?.value;
     const item = DB.data.items.find(i => i.id === id);
     if (!item) { this.closeEdit(); return; }
@@ -93,10 +94,12 @@ const Stock = {
     if (isNaN(buy)||buy<0)  return UI.toast(I18n.t('toast_err_buy_price_invalid'),'danger');
     if (isNaN(sell)||sell<0) return UI.toast(I18n.t('toast_err_sell_price_invalid'),'danger');
     if (isNaN(qty)||qty<0)   return UI.toast(I18n.t('toast_err_qty_invalid'),'danger');
+    let buyFinal = buy;
+    if (sell>0 && buy>=sell) { const r = await StockFix.askBuy(buy, sell, fm.formats.filter(f=>f.n>1).sort((a,b)=>b.n-a.n)[0]||null); if (r===null) return; buyFinal = r; }
     const tva = Utils.num(document.getElementById('edit-stock-tva')?.value) || 0;
     item.name     = name;
     item.code     = document.getElementById('edit-stock-code')?.value.trim() || '';
-    item.buy      = buy;
+    item.buy      = buyFinal;
     item.sell     = sell;
     item.sellWithTVA = tva > 0 ? sell * (1 + tva/100) : sell;
     item.tva      = tva;

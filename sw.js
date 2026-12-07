@@ -1,7 +1,7 @@
 /* Smart Market Pro — Service Worker (version PRO)
    Si tu ajoutes ou renommes un fichier JS/CSS, mets-le dans APP_SHELL
    ET change CACHE_VERSION pour forcer la mise à jour chez les utilisateurs. */
-const CACHE_VERSION = 'smp-pro-v20';
+const CACHE_VERSION = 'smp-pro-v21';
 const CDN_HOSTS = ['cdn.jsdelivr.net'];            // Chart.js, SheetJS : mémorisés pour le hors ligne
 const APP_SHELL = [
   './',
@@ -29,6 +29,8 @@ const APP_SHELL = [
   './js/core/ui.js',
   './js/modules/formats.js',
   './js/modules/stocklog.js',
+  './js/modules/stockfix.js',
+  './js/modules/itempicker.js',
   './js/modules/transfer.js',
   './js/modules/sales.js',
   './js/modules/stock.js',

@@ -24,6 +24,7 @@ const Sales = {
   },
 
   syncFields() {
+    if (typeof ItemPicker !== 'undefined') ItemPicker.sync('s-item');
     const item = DB.data.items.find(i=>i.id===document.getElementById('s-item')?.value);
     if (item) {
       const sel = document.getElementById('s-format'), wrap = document.getElementById('s-format-wrap');

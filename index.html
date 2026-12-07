@@ -779,8 +779,9 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
     <div class="form-grid">
       <div class="form-group">
         <label class="form-label" data-i18n="lbl_name">Article</label>
-        <input type="text" id="s-item-search" placeholder="🔍 Rechercher un article..." data-i18n-placeholder="ph_search_item" autocomplete="off" style="margin-bottom:6px;font-size:.82rem" oninput="UI._filterItemSelect(this.value)">
-        <select id="s-item" onchange="Sales.syncFields()"></select>
+        <input type="text" id="s-item-search" hidden placeholder="🔍 Rechercher un article..." data-i18n-placeholder="ph_search_item" autocomplete="off" style="margin-bottom:6px;font-size:.82rem" oninput="UI._filterItemSelect(this.value)">
+        <button type="button" id="s-item-btn" class="btn btn-secondary" style="width:100%;justify-content:flex-start;text-align:left;font-weight:500" onclick="ItemPicker.open('s-item')">— Choisir un article —</button>
+        <select id="s-item" onchange="Sales.syncFields()" style="display:none"></select>
       </div>
       <div class="form-group" id="s-format-wrap" style="display:none"><label class="form-label">Format de vente</label><select id="s-format" onchange="Sales.syncFields()"></select></div>
       <div class="form-group"><label class="form-label" data-i18n="lbl_qty">Quantité</label><input type="number" id="s-qty" value="1" min="0" step="any" inputmode="decimal" oninput="Sales.validate()"><small id="s-format-hint" style="display:none;color:var(--text3);font-family:var(--fm);font-size:.65rem"></small></div>
@@ -838,13 +839,13 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
     <div class="form-grid">
       <div class="form-group"><label class="form-label" data-i18n="lbl_product_name">Nom du Produit *</label><input type="text" id="i-name"></div>
       <div class="form-group"><label class="form-label" data-i18n="lbl_barcode">Code-barres</label><input type="text" id="i-code"></div>
-      <div class="form-group"><label class="form-label" data-i18n="lbl_buy_price_f">Prix Achat (F) *</label><input type="number" id="i-buy" min="0" step="any" inputmode="decimal"></div>
+      <div class="form-group"><label class="form-label" data-i18n="lbl_buy_price_f">Prix Achat (F) *</label><input type="number" id="i-buy" min="0" step="any" inputmode="decimal" oninput="StockFix.hint()"><small id="i-buy-hint" style="display:block;margin-top:4px;color:var(--accent);font-size:.68rem"></small></div>
       <div class="form-group"><label class="form-label" data-i18n="lbl_sell_price_f">Prix Vente (F) *</label><input type="number" id="i-sell" min="0" step="any" inputmode="decimal"></div>
       <div class="form-group"><label class="form-label" data-i18n="def_qty_star">Quantité *</label><input type="number" id="i-qty" min="0" step="any" inputmode="decimal"></div>
       <div class="form-group"><label class="form-label" data-i18n="lbl_alert_threshold">Seuil Alerte</label><input type="number" id="i-min" placeholder="5" min="1" inputmode="numeric"></div>
       <div class="form-group"><label class="form-label">Unité de base <small>(kg, bouteille…)</small></label><input type="text" id="i-unit" maxlength="20" placeholder="unité"></div>
       <div class="form-group"><label class="form-label">Acheté par <small>(ex. Casier)</small></label><input type="text" id="i-pack-name" maxlength="30" placeholder="facultatif"></div>
-      <div class="form-group"><label class="form-label">Unités par conditionnement</label><input type="number" id="i-pack-n" min="0" step="any" inputmode="decimal" placeholder="ex. 12"></div>
+      <div class="form-group"><label class="form-label">Unités par conditionnement</label><input type="number" id="i-pack-n" min="0" step="any" inputmode="decimal" placeholder="ex. 12" oninput="StockFix.hint()"></div>
       <div class="form-group"><label class="form-label" data-i18n="lbl_category">Catégorie</label><select id="i-category"><option value="Autre">Autre</option></select></div>
       <div class="form-group" style="grid-column:1/-1"><label class="form-label" data-i18n="lbl_desc_optional">Description (optionnel)</label><input type="text" id="i-desc" placeholder="Référence, détails fournisseur..." data-i18n-placeholder="ph_ref_details"></div>
       <div class="form-group"><label class="form-label" data-i18n="lbl_supplier">Fournisseur</label><select id="i-supplier"><option value="" data-i18n="lbl_none_m">— Aucun —</option></select></div>
@@ -858,6 +859,7 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
       <input type="search" id="stock-search" placeholder="🔍 Rechercher un produit..." data-i18n-placeholder="ph_search_product"
         style="flex:1 1 200px;min-width:180px;max-width:320px;padding:8px 12px;font-size:.82rem"
         oninput="Stock.filterTable(this.value)">
+      <button type="button" id="fix-buy-btn" class="btn btn-warning btn-sm" style="display:none" onclick="StockFix.run()"></button>
       <button type="button" class="btn btn-ghost btn-sm" onclick="StockLog.open()">📜 Mouvements</button>
     </div>
     <div class="table-wrap">
@@ -1787,6 +1789,8 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
 <script src="js/core/ui.js"></script>
 <script src="js/modules/formats.js"></script>
 <script src="js/modules/stocklog.js"></script>
+<script src="js/modules/stockfix.js"></script>
+<script src="js/modules/itempicker.js"></script>
 <script src="js/modules/transfer.js"></script>
 <script src="js/modules/sales.js"></script>
 <script src="js/modules/stock.js"></script>
