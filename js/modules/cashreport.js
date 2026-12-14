@@ -9,7 +9,9 @@ const CashReport = {
     const todayS  = DB.activeSales().filter(s => new Date(s.date).toDateString()===today);
     const caToday = todayS.reduce((t,s) => t+s.total, 0);
     const debtT   = todayS.reduce((t,s) => t+s.debt, 0);
-    const cashIn  = caToday - debtT;
+    const payS    = s => (s.pays || []).reduce((t, p) => t + p.a, 0);
+    const repayT  = DB.activeSales().reduce((t, s) => t + (s.pays || []).filter(p => new Date(p.d).toDateString()===today).reduce((x, p) => x + p.a, 0), 0);
+    const cashIn  = todayS.reduce((t, s) => t + s.total - ((s.debt || 0) + payS(s)), 0) + repayT;   // payé à la vente + dettes encaissées aujourd'hui
     const expToday = (DB.data.expenses||[]).filter(e => new Date(e.date||0).toDateString()===today).reduce((t,e) => t+(e.amount||0), 0);
     const theo    = fond + cashIn - expToday;
     const ecart   = counted - theo;

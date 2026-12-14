@@ -226,17 +226,18 @@ const SellerMode = {
     const paid    = (paidRaw === '' || paidRaw == null) ? total : parseFloat(paidRaw);
     const change  = isNaN(paid) ? 0 : Math.max(0, paid - total);
 
+    let left = isNaN(paid) ? Infinity : paid;   // le montant payé se répartit ligne après ligne
     for (const it of this._cart) {
       const dbIt = DB.data.items.find(i => i.id === it.itemId);
       if (!dbIt || dbIt.qty + 1e-9 < it.qty * (it.n || 1)) { UI.toast(`${I18n.t('toast_err_stock_low')} : ${it.itemName}`, 'danger'); return; }
       const itTotal = it.price * it.qty;
-      const itPaid  = isNaN(paid) ? itTotal : Math.min(itTotal, paid);
+      const itPaid  = Math.min(itTotal, left); left -= itPaid;
       DB.data.sales.push({
         id: Utils.uid(), date: new Date().toISOString(),
         itemId: it.itemId, itemName: it.itemName, qty: Formats.r(it.qty * (it.n || 1)),
         price: Formats.r(it.price / (it.n || 1)), total: itTotal,
         ...(it.fmtId ? { fmt: { id: it.fmtId, name: it.fmtName, n: it.n, count: it.qty } } : {}),
-        debt: Math.max(0, itTotal - (isNaN(paid) ? itTotal : paid)),
+        debt: Math.max(0, Math.round((itTotal - itPaid) * 100) / 100),
         profit: (it.price - it.buy) * it.qty,
         userId: Auth.currentUser?.id || '', userName: Auth.currentUser?.name || '',
         clientName: client, deleted: false

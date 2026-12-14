@@ -57,16 +57,23 @@ const Debts = {
     document.getElementById('debt-detail').scrollIntoView({behavior:'smooth'});
   },
   closeDetail() { document.getElementById('debt-detail').style.display='none'; this._current=null; },
+  // Enregistre un encaissement de dette (date + montant) dans la vente, puis réduit la dette
+  _record(sale, amount) {
+    amount = Math.min(amount, sale.debt || 0); if (!(amount > 0)) return 0;
+    sale.pays = (sale.pays || []).concat([{ d: new Date().toISOString(), a: amount }]);
+    sale.debt = Math.max(0, Math.round((sale.debt - amount) * 100) / 100);
+    return amount;
+  },
   markPaid(saleId) {
     const sale=DB.data.sales.find(s=>s.id===saleId); if(!sale) return;
-    sale.debt=0; DB.save();
+    this._record(sale, sale.debt); sale.debt=0; DB.save();
     UI.toast(I18n.t('toast_debt_paid'),'success');
     this.render(); if(this._current) this.showDetail(this._current);
   },
   markAllPaid() {
     if(!this._current) return;
     const map=this._byClient(); const d=map[this._current]; if(!d) return;
-    d.sales.forEach(s=>{ const sale=DB.data.sales.find(x=>x.id===s.id); if(sale) sale.debt=0; });
+    d.sales.forEach(s=>{ const sale=DB.data.sales.find(x=>x.id===s.id); if(sale){ this._record(sale, sale.debt); sale.debt=0; } });
     DB.save();
     UI.toast(I18n.t('toast_debts_all_paid'),'success');
     this.closeDetail(); this.render(); Analytics.refresh();
@@ -104,7 +111,7 @@ const Debts = {
     const amount = Utils.num(document.getElementById('smp-partial-amount')?.value);
     if (isNaN(amount) || amount <= 0) return UI.toast(I18n.t('toast_err_amount_invalid'),'danger');
     if (amount > sale.debt) return UI.toast(I18n.t('toast_err_debt_over'),'danger');
-    sale.debt = Math.max(0, sale.debt - amount);
+    this._record(sale, amount);
     DB.save();
     UI.toast(`${I18n.t('toast_debt_payment_ok')} : ${Utils.currency(amount)}`,'success');
     this.closePartial();
