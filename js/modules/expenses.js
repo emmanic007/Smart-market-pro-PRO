@@ -67,11 +67,15 @@ const Expenses = {
     if (dateEl && !dateEl.value) dateEl.value = n.toISOString().slice(0,10);
     const tbody = document.querySelector('#tableExpenses tbody');
     if (!tbody) return;
-    if (!exp.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:32px">${I18n.t('no_expenses')}</td></tr>`;
+    PeriodBar.mount('exp', '#tableExpenses', () => Expenses.render());
+    const list = exp.filter(e => PeriodBar.inRange('exp', e.date));
+    const sumP = list.reduce((t, e) => t + (e.amount || 0), 0);
+    PeriodBar.summary('exp', `<strong>${PeriodBar.label('exp')}</strong> : ${list.length} dépense(s) · total <strong style="color:var(--danger)">${Utils.currency(sumP)}</strong>`);
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:32px">${exp.length ? 'Aucune dépense sur cette période.' : I18n.t('no_expenses')}</td></tr>`;
       return;
     }
-    tbody.innerHTML = exp.slice().reverse().slice(0,100).map(e => `
+    tbody.innerHTML = list.slice().sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0,500).map(e => `
       <tr>
         <td class="td-mono">${new Date(e.date).toLocaleDateString('fr-FR')}</td>
         <td class="fw-700">${Utils.esc(e.desc)}${e.notes ? '<div style="font-size:.7rem;color:var(--text3)">'+Utils.esc(e.notes)+'</div>' : ''}</td>

@@ -1,9 +1,9 @@
 'use strict';
 const Debts = {
   _current: null,
-  _byClient() {
+  _byClient(all) {
     const map={};
-    DB.activeSales().filter(s=>s.debt>0).forEach(s=>{
+    DB.activeSales().filter(s=>s.debt>0 && (all || PeriodBar.inRange('debt', s.date))).forEach(s=>{
       const cl=s.clientName||'Client #'+s.id.slice(-4);
       if(!map[cl]) map[cl]={total:0,count:0,lastDate:'',sales:[]};
       map[cl].total+=s.debt; map[cl].count++;
@@ -13,16 +13,20 @@ const Debts = {
     return map;
   },
   render() {
+    PeriodBar.mount('debt', '#tableDebts', () => Debts.render());
     const map = this._byClient();
     const clients = Object.entries(map).sort((a,b)=>b[1].total-a[1].total);
-    const total = clients.reduce((s,[,d])=>s+d.total,0);
-    const max   = clients.length?clients[0][1].total:0;
-    const avg   = clients.length?total/clients.length:0;
+    const gAll = Object.entries(this._byClient(true)).sort((a,b)=>b[1].total-a[1].total);   // cartes du haut : toutes les dettes
+    const total = gAll.reduce((s,[,d])=>s+d.total,0);
+    const max   = gAll.length?gAll[0][1].total:0;
+    const avg   = gAll.length?total/gAll.length:0;
+    const pTot  = clients.reduce((s,[,d])=>s+d.total,0);
+    PeriodBar.summary('debt', `<strong>${PeriodBar.label('debt')}</strong> : ${clients.length} client(s) · dettes de la période <strong style="color:var(--danger)">${Utils.currency(pTot)}</strong>`);
     const se=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
-    se('dt-total',Utils.currency(total)); se('dt-count',clients.length);
+    se('dt-total',Utils.currency(total)); se('dt-count',gAll.length);
     se('dt-avg',Utils.currency(avg));     se('dt-max',Utils.currency(max));
     const tbody=document.querySelector('#tableDebts tbody'); if(!tbody) return;
-    if (!clients.length) { tbody.innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:32px">${I18n.t('no_debts')}</td></tr>`; return; }
+    if (!clients.length) { tbody.innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:32px">${gAll.length ? 'Aucune dette sur cette période.' : I18n.t('no_debts')}</td></tr>`; return; }
     tbody.innerHTML = clients.map(([name,d])=>`
       <tr style="cursor:pointer" onclick="Debts.showDetail('${Utils.esc(name)}')">
         <td class="fw-700">${Utils.esc(name)}</td>
