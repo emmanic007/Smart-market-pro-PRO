@@ -91,6 +91,35 @@ const DeferredSales = {
     UI.toast(I18n.t('toast_full_credit_set'), 'warning');
   },
 
+  // Quantité (en unités de base) demandée par une ligne
+  _need(line) {
+    const item = DB.data.items.find(i => i.id === line.itemId); if (!item) return 0;
+    return Formats.r((parseFloat(line.qty) || 0) * Formats.get(item, line.fmtId).n);
+  },
+  // Stock restant d'un produit une fois déduites les AUTRES lignes
+  _left(itemId, exceptId) {
+    const item = DB.data.items.find(i => i.id === itemId); if (!item) return 0;
+    const used = this._lines.filter(l => l.itemId === itemId && l.id !== exceptId).reduce((s, l) => s + this._need(l), 0);
+    return Formats.r(item.qty - used);
+  },
+  // Empêche de saisir plus que le stock disponible
+  _clamp(line, field) {
+    const item = DB.data.items.find(i => i.id === line.itemId); if (!item) return;
+    const f = Formats.get(item, line.fmtId), left = this._left(line.itemId, line.id);
+    if (this._need(line) <= left + 1e-9) return;
+    const max = f.id ? Math.floor(left / f.n + 1e-9) : Math.floor(left / f.n * 1000 + 1e-6) / 1000, unit = item.unit ? ' ' + item.unit : '';
+    UI.toast(`Stock insuffisant : il ne reste que ${Formats.qtyText(Math.max(left, 0))}${unit} de « ${item.name} »` + (left < item.qty ? ' (le reste est déjà saisi sur d\'autres lignes)' : ''), 'warning');
+    const qi = document.getElementById('def-qty-' + line.id);
+    if (max > 0) { line.qty = max; if (qi) qi.value = max; }
+    else {
+      line.qty = ''; if (qi) qi.value = '';
+      if (field === 'itemId') { line.itemId = ''; line.fmtId = ''; const s = document.getElementById('def-item-' + line.id); if (s) s.value = ''; }
+    }
+  },
+  _applyPickers() {
+    this._lines.forEach(l => { const s = document.getElementById('def-item-' + l.id); if (s) { s.value = l.itemId || ''; ItemPicker.sync('def-item-' + l.id); } });
+  },
+
   updateLine(id, field, value) {
     const line = this._lines.find(l => l.id === id);
     if (!line) return;
@@ -111,6 +140,8 @@ const DeferredSales = {
         if (priceEl) priceEl.value = line.price;
       }
     }
+    if (line.itemId && (field === 'qty' || field === 'fmtId' || field === 'itemId')) this._clamp(line, field);
+    if (field === 'itemId' || field === 'fmtId' || field === 'qty') this._applyPickers();
     this._updateLineTotal(id);
     this._updateSummary();
   },
@@ -190,7 +221,8 @@ const DeferredSales = {
         <div class="deferred-row-num">${I18n.t('def_line_num')} ${idx+1} ${line._wasFilled ? '✓' : ''}</div>
         <div class="form-group" style="grid-column:1/-1;margin-bottom:0;margin-top:14px">
           <label class="form-label">${I18n.t('def_item_label')}</label>
-          <select id="def-item-${line.id}"
+          <button type="button" id="def-item-${line.id}-btn" class="btn btn-secondary" style="width:100%;justify-content:flex-start;text-align:left;font-weight:500" onclick="ItemPicker.open('def-item-${line.id}',{line:${line.id}})">— Choisir un article —</button>
+          <select id="def-item-${line.id}" style="display:none"
             onchange="DeferredSales.updateLine(${line.id},'itemId',this.value)">
             <option value="">${I18n.t('def_choose_item')}</option>
             ${itemOpts}
@@ -233,6 +265,7 @@ const DeferredSales = {
           style="position:absolute;top:8px;right:8px;background:none;border:none;color:var(--danger);cursor:pointer;font-size:1rem;padding:2px 6px">✕</button>
       </div>
     `).join('');
+    this._applyPickers();
 
     // Restaurer les valeurs sélectionnées
     this._lines.forEach(line => {
@@ -266,6 +299,13 @@ const DeferredSales = {
     });
 
     if (!valid.length) return UI.toast(I18n.t('toast_err_no_lines'),'danger');
+
+    // Stock cumulé : un même produit saisi sur plusieurs lignes ne doit pas dépasser le stock
+    const needBy = {};
+    valid.forEach(l => { needBy[l.itemId] = Formats.r((needBy[l.itemId] || 0) + this._need(l)); });
+    const short = Object.entries(needBy).map(([id, n]) => [DB.data.items.find(i => i.id === id), n]).filter(([it, n]) => it && n > it.qty + 1e-9)
+      .map(([it, n]) => `${it.name} (dispo ${Formats.qtyText(it.qty)}, saisi ${Formats.qtyText(n)})`);
+    if (short.length) return UI.toast('Stock insuffisant : ' + short.join(' ; '), 'danger');
 
     // Vérifier le stock pour chaque ligne
     for (const line of valid) {

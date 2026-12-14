@@ -33,7 +33,7 @@ table{width:100%;border-collapse:collapse;font-size:.82rem}td,th{padding:8px 6px
 <div id="mfa" hidden><main style="max-width:420px;padding-top:50px"><h1>Vérification en deux étapes</h1><div id="mfabody"></div></main></div>
 
 <div id="app" hidden>
- <div class="top"><h1 class="sp">Smart Market Pro · Admin</h1><button data-a="refresh">↻</button><button data-a="logout">Déconnexion</button></div>
+ <div class="top"><h1 class="sp">Smart Market Pro · Admin</h1><span id="upd" style="font-size:.6rem;opacity:.6;margin-right:6px"></span><button data-a="refresh">↻</button><button data-a="logout">Déconnexion</button></div>
  <main id="view"></main>
  <div class="tabs"><button data-a="tab" data-t="dash">📊<br>Tableau</button><button data-a="tab" data-t="shops">🏪<br>Boutiques</button><button data-a="tab" data-t="pay">💰<br>Paiements</button><button data-a="tab" data-t="rem">🔔<br>Relances</button><button data-a="tab" data-t="sys">⚙️<br>Plus</button></div>
 </div>
@@ -300,4 +300,21 @@ Object.assign(A,{
 });
 
 init();
+
+/* ---------- actualisation automatique (30 s, onglet visible) ---------- */
+let AUTO_BUSY=false;
+const keepForms=r=>[...r.querySelectorAll('input,textarea,select')].map(e=>e.type==='checkbox'?e.checked:e.value);
+const restoreForms=(r,v)=>{const els=[...r.querySelectorAll('input,textarea,select')];if(els.length!==v.length)return;els.forEach((e,i)=>{if(e.type==='checkbox')e.checked=v[i];else e.value=v[i]})};
+async function autoRefresh(){
+ if(AUTO_BUSY||document.hidden||$('app').hidden)return;AUTO_BUSY=true;
+ try{
+  const f=$('fiche'),open=f.classList.contains('on')&&cur?cur.shop_id:null;
+  const nd=await rpc('admin_dashboard'),ns=await rpc('admin_list_shops')||[];D=nd;S=ns;
+  if(open){cur=S.find(r=>r.shop_id===open)||cur;const d=await rpc('admin_shop_detail',{p_shop:open});const m=f.querySelector('main')||f,v=keepForms(f),y=m.scrollTop,y2=f.scrollTop;drawFiche(d);restoreForms(f,v);(f.querySelector('main')||f).scrollTop=y;f.scrollTop=y2}
+  else if(tab==='dash'||tab==='shops'){const w=$('view'),v=keepForms(w),y=window.scrollY;await guard(({dash:vDash,shops:vShops})[tab]);restoreForms(w,v);window.scrollTo(0,y)}
+  const u=$('upd');if(u)u.textContent='Mis à jour '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ }catch(e){}
+ AUTO_BUSY=false}
+setInterval(autoRefresh,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoRefresh()});
 </script></body></html>
