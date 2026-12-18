@@ -859,6 +859,7 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
       <input type="search" id="stock-search" placeholder="🔍 Rechercher un produit..." data-i18n-placeholder="ph_search_product"
         style="flex:1 1 200px;min-width:180px;max-width:320px;padding:8px 12px;font-size:.82rem"
         oninput="Stock.filterTable(this.value)">
+      <button type="button" class="btn btn-primary btn-sm" onclick="Arrival.open()">Nouvel arrivage</button>
       <button type="button" id="fix-buy-btn" class="btn btn-warning btn-sm" style="display:none" onclick="StockFix.run()"></button>
       <button type="button" class="btn btn-ghost btn-sm" onclick="StockLog.open()">📜 Mouvements</button>
     </div>
@@ -1790,6 +1791,7 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
 <script src="js/modules/formats.js"></script>
 <script src="js/modules/stocklog.js"></script>
 <script src="js/modules/periodbar.js"></script>
+<script src="js/modules/arrival.js"></script>
 <script src="js/modules/stockfix.js"></script>
 <script src="js/modules/itempicker.js"></script>
 <script src="js/modules/transfer.js"></script>

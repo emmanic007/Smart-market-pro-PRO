@@ -46,7 +46,7 @@ const StockLog = {
       '<select id="sl-item" style="width:100%;margin-bottom:8px" onchange="StockLog.render()"><option value="">Tous les produits</option>' +
       items.map(i => '<option value="' + e(i.id) + '"' + (i.id === itemId ? ' selected' : '') + '>' + e(i.name) + '</option>').join('') + '</select>' +
       '<select id="sl-type" style="width:100%;margin-bottom:10px" onchange="StockLog.render()"><option value="">Tous les types</option>' +
-      ['Vente', 'Retour client', 'Réapprovisionnement', 'Création', 'Correction', 'Transfert sortant', 'Transfert entrant', 'Suppression'].map(t => '<option>' + t + '</option>').join('') + '</select>' +
+      ['Vente', 'Retour client', 'Arrivage', 'Réapprovisionnement', 'Création', 'Correction', 'Transfert sortant', 'Transfert entrant', 'Suppression'].map(t => '<option>' + t + '</option>').join('') + '</select>' +
       '<div id="sl-list"></div>' +
       '<div style="font-size:.66rem;opacity:.65;margin-top:10px;line-height:1.5">Les ventes et retours viennent de toute la boutique. Réapprovisionnements, corrections, transferts et suppressions sont enregistrés sur l\'appareil où ils sont faits.</div></div>';
     document.body.appendChild(d);

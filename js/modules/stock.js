@@ -27,11 +27,14 @@ const Stock = {
       if(!it.formats.some(f=>f.n===fmtNew.n||f.name.toLowerCase()===packName.toLowerCase())) it.formats.push(fmtNew); };
     const existing = DB.data.items.find(i=>i.name.toLowerCase()===name.toLowerCase()||(code&&i.code&&i.code===code));
     if (existing) {
-      existing.qty=Formats.r(existing.qty+qty); StockLog.add(existing,'Réapprovisionnement',qty,packed?(Formats.qtyText(qty/packN)+' '+packName):''); { const oq = existing.qty - qty; existing.buy = oq > 0 ? Math.round((oq * existing.buy + qty * buyU) / existing.qty * 100) / 100 : buyU; }   // coût moyen pondéré existing.sell=sellU; existing.min=min;
+      existing.qty=Formats.r(existing.qty+qty); StockLog.add(existing,'Réapprovisionnement',qty,packed?(Formats.qtyText(qty/packN)+' '+packName):''); { const oq = existing.qty - qty; existing.buy = oq > 0 ? Math.round((oq * existing.buy + qty * buyU) / existing.qty * 100) / 100 : buyU; }
+      existing.sell=sellU; existing.min=min;   // (le prix d'achat vient d'être mis en moyenne pondérée)
       if(unit) existing.unit=unit; addFmt(existing);
       if(code) existing.code=code;
       UI.toast(`${I18n.t('toast_stock_restock')} : +${qty} ${name}`,'success');
     } else {
+      const sim = Arrival.findSimilar(name);   // nom proche d'un produit existant : proposer un arrivage plutôt qu'un doublon
+      if (sim.length && await Arrival.askDuplicate(name, sim[0])) { Arrival.openWith(sim[0], qty, buyU); return; }
       const category   = document.getElementById('i-category')?.value || 'Autre';
       const supplierId = document.getElementById('i-supplier')?.value || '';
       const tva        = Utils.num(document.getElementById('i-tva')?.value) || 0;
