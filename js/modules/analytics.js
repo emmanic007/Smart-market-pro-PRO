@@ -60,19 +60,26 @@ const Analytics = {
     const todayExp = (DB.data.expenses||[]).filter(e => new Date(e.date||0).toDateString()===todayStr);
     const totalExp = todayExp.reduce((t,e)=>t+e.amount,0);
 
+    // Cartes de l'accueil : toujours AUJOURD'HUI (CA, bénéfice) et TOUTES les dettes en cours, quelle que soit la période choisie dans Analyses
+    const tSales = DB.salesInPeriod('day');
+    const tCa = tSales.reduce((s,v)=>s+v.total,0), tPft = tSales.reduce((s,v)=>s+v.profit,0);
+    const tMargin = tCa>0?((tPft/tCa)*100).toFixed(1):'0';
+    const allDebt = DB.activeSales().reduce((s,v)=>s+(v.debt||0),0);
+    const debtClients = (typeof Debts!=='undefined' && Debts._byClient) ? Object.keys(Debts._byClient(true)).length : debtCnt;
+
     se('st-ca',   Utils.currency(ca));
     se('st-pft',  Utils.currency(pft));
     se('st-debt', Utils.currency(debt));
     se('st-cash', Utils.currency(DB.cash()));
-    se('st-margin-sub', `Marge nette : ${margin}%`);
+    se('st-margin-sub', `Marge : ${margin}%`);
 
     // Cartes dashboard home
-    se('dash-ca-today',       Utils.currency(ca));
-    se('dash-ca-sub',         `${sales.length} vente${sales.length!==1?'s':''}`);
-    se('dash-pft-today',      Utils.currency(pft));
-    se('dash-margin-sub',     `Marge : ${margin}%`);
-    se('dash-debt',           Utils.currency(debt));
-    se('dash-debt-clients',   `${debtCnt} client${debtCnt!==1?'s':''}`);
+    se('dash-ca-today',       Utils.currency(tCa));
+    se('dash-ca-sub',         `${tSales.length} vente${tSales.length!==1?'s':''}`);
+    se('dash-pft-today',      Utils.currency(tPft));
+    se('dash-margin-sub',     `Marge : ${tMargin}%`);
+    se('dash-debt',           Utils.currency(allDebt));
+    se('dash-debt-clients',   `${debtClients} client${debtClients!==1?'s':''}`);
     se('dash-expenses-today', Utils.currency(totalExp));
     se('dash-expenses-sub',   `${todayExp.length} dépense${todayExp.length!==1?'s':''}`);
 
@@ -178,7 +185,7 @@ const Analytics = {
       <div class="top-row"><div class="top-rank ${ranks[i]||''}">${i+1}</div>
       <div class="top-bar-wrap"><div class="top-bar-label">${Utils.esc(name)}</div>
       <div class="top-bar-bg"><div class="top-bar-fill" style="width:${maxCA>0?(d.ca/maxCA*100).toFixed(1):0}%"></div></div></div>
-      <div class="top-bar-val">${Utils.currency(d.ca)}<br><span style="font-size:.62rem;color:var(--text3)">${d.qty} vendus</span></div></div>`).join('');
+      <div class="top-bar-val">${Utils.currency(d.ca)}<br><span style="font-size:.62rem;color:var(--text3)">${Math.round(d.qty*1000)/1000} vendus</span></div></div>`).join('');
   },
   _renderSellers(sales) {
     const c = document.getElementById('sellers-perf-list'); if(!c) return;

@@ -7,7 +7,7 @@
    fidélité, commissions payées, fond de caisse, objectifs). Les comptes PIN restent locaux pour l'instant. */
 const Sync = {
   ARR: ['items', 'sales', 'expenses', 'returns', 'suppliers'],
-  META: ['categories', 'loyalty', 'commissionsPaid', 'cashInit', 'dailyObjective', 'monthlyObjective'],
+  META: ['categories', 'loyalty', 'commissionsPaid', 'commissionRates', 'cashInit', 'dailyObjective', 'monthlyObjective'],
   c: null, shop: null, store: null, sub: null,
   state: 'off', _started: false, _running: false, _again: false, _applying: false,
   _timer: null, _blocked: false, _hideT: null,

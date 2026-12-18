@@ -9,7 +9,12 @@ const Commissions = {
       if (old && !localStorage.getItem(this.KEY)) {
         localStorage.setItem(this.KEY, old);
       }
-      return JSON.parse(localStorage.getItem(this.KEY) || '{}');
+      // Les taux vivent dans la boutique (synchronisés entre appareils) ; reprise des taux déjà saisis sur cet appareil
+      const cur = DB.data.commissionRates;
+      if (cur && Object.keys(cur).length) return cur;
+      const loc = JSON.parse(localStorage.getItem(this.KEY) || '{}');
+      if (Object.keys(loc).length) { DB.data.commissionRates = loc; DB.save(); return loc; }
+      return cur || {};
     } catch(_) { return {}; }
   },
 
@@ -43,7 +48,7 @@ const Commissions = {
       const el = document.getElementById('rate-' + u.id);
       if (el) rates[u.id] = Utils.num(el.value) || 0;
     });
-    localStorage.setItem(this.KEY, JSON.stringify(rates));
+    DB.data.commissionRates = rates; DB.save();
     this.render();
     UI.toast(I18n.t('toast_rates_saved'),'success');
   },

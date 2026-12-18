@@ -58,7 +58,7 @@ const History = {
       const start = Utils.periodStart(period === 'today' ? 'day' : period);
       sales = sales.filter(s => new Date(s.date).getTime() >= start);
     } else if (period === 'custom' && fromVal) {
-      const from = new Date(fromVal).getTime();
+      const from = new Date(fromVal + 'T00:00:00').getTime();   // minuit heure locale (et non UTC)
       const to   = toVal ? new Date(toVal + 'T23:59:59').getTime() : Date.now();
       sales = sales.filter(s => {
         const t = new Date(s.date).getTime();
