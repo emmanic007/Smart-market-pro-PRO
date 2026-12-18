@@ -85,12 +85,13 @@ const History = {
     this._page = 1;
     // Peupler select vendeurs
     const sel = document.getElementById('hist-seller');
-    if (sel && sel.options.length <= 1) {
-      DB.data.users.forEach(u => {
-        const o = document.createElement('option');
-        o.value = u.id; o.textContent = u.name;
-        sel.appendChild(o);
-      });
+    if (sel) {   // comptes locaux + vendeurs connectés par le cloud (présents dans les ventes)
+      const keep = sel.value, seen = new Set();
+      while (sel.options.length > 1) sel.remove(1);
+      const add = (id, name) => { if (!id || seen.has(id)) return; seen.add(id); const o = document.createElement('option'); o.value = id; o.textContent = name || id; sel.appendChild(o); };
+      DB.data.users.forEach(u => add(u.id, u.name));
+      DB.activeSales().forEach(s => add(s.userId, s.userName));
+      sel.value = keep;
     }
 
     this._filtered = this._getSales();

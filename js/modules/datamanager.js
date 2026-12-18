@@ -47,6 +47,7 @@ const DataManager = {
         const p=JSON.parse(e.target.result); const data=p.data||p;
         if (!Array.isArray(data.items)||!Array.isArray(data.sales)||!Array.isArray(data.users)) throw new Error();
         if (!await SmpModal.confirm(I18n.t('modal_import_backup_msg'), {title:I18n.t('modal_import_backup_title'), icon:'📂', okLabel:I18n.t('modal_import_backup_ok'), okClass:'btn-warning'})) return;
+        if (typeof Sync !== 'undefined') Sync.remapRestored(data);   // pas de réutilisation d'identifiants de produits supprimés
         DB.data={...DB.defaultSchema(),...data,items:data.items,sales:data.sales,users:data.users};
         DB.data.shopId = (typeof CloudAuth !== 'undefined' && CloudAuth.ctx && CloudAuth.ctx.shopId) || null;   // les données importées rejoignent la boutique connectée
         if (typeof Sync !== 'undefined') Sync._massOK = true;   // restauration voulue : les anciennes données disparaissent aussi du cloud

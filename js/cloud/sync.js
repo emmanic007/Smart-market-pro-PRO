@@ -113,6 +113,7 @@ const Sync = {
     this._running = true; this._set('syncing');
     try {
       const changed = await this._pull();
+      if (this._needReconcile) { this._needReconcile = false; try { await this._reconcileStock(); } catch (e) { console.warn('[reconcileStock]', e); } }
       await this._fetchSub();
       if (!this._blocked) await this._push();
       this._save();
@@ -188,6 +189,7 @@ const Sync = {
       const cur = isMeta ? { v: DB.data[rec.id] } : this._proj(rec.kind, DB.data[rec.kind][pos]);
       if (this._h(this._canon(cur)) !== h[key]) return false;
     }
+    if (!rec.deleted && !isMeta && rec.kind === 'items' && !exists && h['stock:init_' + rec.id]) this._needReconcile = true;   // produit supprimé puis revenu : son stock est à recalculer
     if (rec.deleted) {
       del[rec.kind].add(rec.id); delete h[key];
       if (rec.kind === 'items') { delete this.store.q[rec.id]; delete this.store.orph[rec.id]; }
@@ -426,6 +428,18 @@ const Sync = {
     d.innerHTML = '<div style="background:var(--bg2,#0b1117);border:1px solid var(--border,#2a3441);border-radius:16px;padding:14px;width:100%;max-width:560px;margin:auto"><pre id="diag-pre" style="white-space:pre-wrap;word-break:break-word;font-size:.7rem;margin:0 0 10px;line-height:1.5"></pre><div style="display:flex;gap:8px"><button class="btn btn-secondary" style="flex:1" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById(\'diag-pre\').textContent);UI.toast(\'Copié\',\'success\')">Copier</button><button class="btn btn-primary" style="flex:1" onclick="document.getElementById(\'diag-overlay\').remove()">Fermer</button></div></div>';
     document.body.appendChild(d);
     document.getElementById('diag-pre').textContent = txt;
+  },
+
+  // Restauration de sauvegarde : un produit supprimé ne doit pas reprendre son ancien identifiant
+  // (son ancien historique de stock, resté dans le cloud, fausserait le stock sur les autres appareils)
+  remapRestored(data) {
+    if (!this.ready() || !data || !Array.isArray(data.items)) return 0;
+    const alive = new Set((DB.data.items || []).map(i => i.id)), map = {};
+    data.items.forEach(i => { if (!alive.has(i.id) && this.store.h['stock:init_' + i.id]) map[i.id] = Utils.uid(); });
+    const n = Object.keys(map).length; if (!n) return 0;
+    data.items.forEach(i => { if (map[i.id]) i.id = map[i.id]; });
+    ['sales', 'returns', 'stockLog'].forEach(k => (data[k] || []).forEach(r => { if (r && map[r.itemId]) r.itemId = map[r.itemId]; }));
+    return n;
   },
 
   // Boutons de l'écran Système
