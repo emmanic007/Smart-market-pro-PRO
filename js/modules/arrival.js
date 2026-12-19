@@ -137,7 +137,7 @@ const Arrival = {
   },
   pickList(lineId) {
     const q = this.norm(document.getElementById('arr-q')?.value || ''), box = document.getElementById('arr-pl'); if (!box) return;
-    const l = [...DB.data.items].sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })).filter(i => !q || this.norm(i.name).includes(q));
+    const l = [...DB.data.items].sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })).filter(i => !q || q.split(' ').every(w => this.norm(i.name).includes(w)));
     box.innerHTML = l.length ? l.map(i => `<div onclick="Arrival.picked(${lineId},'${Utils.esc(i.id)}')" style="display:flex;justify-content:space-between;gap:10px;padding:13px 10px;border-bottom:1px solid var(--border,#1f2933);cursor:pointer"><span style="font-weight:600">${Utils.esc(i.name)}</span><span style="opacity:.65;white-space:nowrap;font-size:.8rem">stock : ${this.qt(i.qty)}${i.unit ? ' ' + Utils.esc(i.unit) : ''}</span></div>`).join('') : '<div style="text-align:center;opacity:.6;padding:24px;font-size:.85rem">Aucun produit trouvé. Crée-le d\'abord avec « Ajouter ».</div>';
   },
   picked(lineId, itemId) { document.getElementById('arr-pick')?.remove(); this.setItem(lineId, itemId); },
@@ -154,6 +154,10 @@ const Arrival = {
       if (l.price === '' || isNaN(Number(l.price)) || Number(l.price) < 0) return UI.toast(`Prix d'achat à saisir pour « ${c.it.name} ».`, 'danger');
     }
     const date = document.getElementById('arr-date')?.value || new Date().toISOString().slice(0, 10), supId = document.getElementById('arr-sup')?.value || '', ref = document.getElementById('arr-ref')?.value.trim() || '';
+    this.commit(L, date, supId, ref);
+  },
+  // Applique des lignes d'arrivage déjà validées
+  commit(L, date, supId, ref) {
     const sup = (DB.data.suppliers || []).find(s => s.id === supId), when = new Date(date + 'T12:00:00').toISOString(), rec = { id: Utils.uid(), date: when, supplierId: supId, supplier: sup ? sup.name : '', ref, lines: [] };
     L.forEach(l => {
       const c = this.calc(l), it = c.it, oldBuy = it.buy;
@@ -165,7 +169,7 @@ const Arrival = {
     });
     DB.data.arrivals = (DB.data.arrivals || []).concat([rec]).slice(-500);
     if (this._clear) ['i-name', 'i-code', 'i-buy', 'i-sell', 'i-qty', 'i-min', 'i-desc', 'i-unit', 'i-pack-name', 'i-pack-n'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
-    DB.save(); UI.renderAll(); this.close();
+    DB.save(); UI.renderAll(); this.close(); document.getElementById('fam-ov')?.remove();
     UI.toast(`Arrivage enregistré : ${rec.lines.length} produit(s).`, 'success');
   },
 

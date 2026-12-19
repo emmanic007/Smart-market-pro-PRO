@@ -507,6 +507,9 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
       <div class="form-group"><label class="form-label" data-i18n="lbl_qty">Quantité *</label><input type="number" id="edit-stock-qty" min="0" step="any" inputmode="decimal"></div>
       <div class="form-group"><label class="form-label" data-i18n="lbl_alert_threshold">Seuil Alerte</label><input type="number" id="edit-stock-min" min="0" step="any" inputmode="decimal"></div>
       <div class="form-group"><label class="form-label">Unité de base</label><input type="text" id="edit-stock-unit" maxlength="20" placeholder="unité"></div>
+      <div class="form-group"><label class="form-label">Modèle <small>(regroupe des variantes)</small></label><input type="text" id="edit-stock-family" maxlength="60" placeholder="ex. Sandale Lux"></div>
+      <div class="form-group"><label class="form-label">Variante <small>(pointure, couleur…)</small></label><input type="text" id="edit-stock-variant" maxlength="30" placeholder="ex. 45"></div>
+      <div class="form-group"><label class="form-label">Tranche <small>(prix commun)</small></label><input type="text" id="edit-stock-band" maxlength="30" placeholder="ex. 41-45"></div>
       <div class="form-group"><label class="form-label" data-i18n="lbl_tva">TVA (%)</label><input type="number" id="edit-stock-tva" min="0" max="100" inputmode="decimal"></div>
       <div class="form-group"><label class="form-label" data-i18n="lbl_category">Catégorie</label><select id="edit-stock-cat"></select></div>
       <div class="form-group" style="grid-column:1/-1"><label class="form-label" data-i18n="lbl_description">Description</label><input type="text" id="edit-stock-desc" placeholder="Détails..." data-i18n-placeholder="lbl_details"></div>
@@ -860,6 +863,7 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
         style="flex:1 1 200px;min-width:180px;max-width:320px;padding:8px 12px;font-size:.82rem"
         oninput="Stock.filterTable(this.value)">
       <button type="button" class="btn btn-primary btn-sm" onclick="Arrival.open()">Nouvel arrivage</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="Families.open()">Modèles et variantes</button>
       <button type="button" id="fix-buy-btn" class="btn btn-warning btn-sm" style="display:none" onclick="StockFix.run()"></button>
       <button type="button" class="btn btn-ghost btn-sm" onclick="StockLog.open()">📜 Mouvements</button>
     </div>
@@ -1792,6 +1796,7 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
 <script src="js/modules/stocklog.js"></script>
 <script src="js/modules/periodbar.js"></script>
 <script src="js/modules/arrival.js"></script>
+<script src="js/modules/families.js"></script>
 <script src="js/modules/stockfix.js"></script>
 <script src="js/modules/itempicker.js"></script>
 <script src="js/modules/transfer.js"></script>

@@ -63,6 +63,7 @@ const Stock = {
     set('edit-stock-tva',  item.tva || 0);
     set('edit-stock-desc', item.desc || '');
     set('edit-stock-unit', item.unit || '');
+    set('edit-stock-family', item.family || ''); set('edit-stock-variant', item.variant || ''); set('edit-stock-band', item.band || '');
     Formats.editorFill(item);
     const catSel = document.getElementById('edit-stock-cat');
     if (catSel) {
@@ -110,6 +111,8 @@ const Stock = {
     item.qty      = Formats.r(qty);
     StockLog.add(item,'Correction',Formats.r(qty - oldQty),'');
     item.unit     = document.getElementById('edit-stock-unit')?.value.trim() || '';
+    ['family','variant','band'].forEach(k => { const v = document.getElementById('edit-stock-' + k)?.value.trim() || ''; if (v) item[k] = v; else delete item[k]; });
+    if (item.family && !item.attr) item.attr = 'Variante';
     if (!item.unit) delete item.unit;
     item.formats  = fm.formats; if (!item.formats.length) delete item.formats;
     item.min      = Utils.num(document.getElementById('edit-stock-min')?.value) || Settings.data.stockMin || 5;

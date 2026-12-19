@@ -21,7 +21,8 @@ const ItemPicker = {
   render() {
     const box = document.getElementById('ip-list'); if (!box) return;
     const q = (document.getElementById('ip-q')?.value || '').trim().toLowerCase(), e = Utils.esc;
-    const l = q ? this._items.filter(i => i.name.toLowerCase().includes(q)) : this._items;
+    const nz = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), qs = nz(q).split(/\s+/).filter(Boolean);
+    const l = qs.length ? this._items.filter(i => qs.every(w => nz(i.name).includes(w))) : this._items;
     box.innerHTML = l.length ? l.map(i => `<div onclick="ItemPicker.pick('${e(i.id)}')" style="display:flex;justify-content:space-between;gap:10px;padding:13px 10px;border-bottom:1px solid var(--border,#1f2933);cursor:pointer;${i.id === this._cur ? 'background:rgba(0,230,118,.12);' : ''}"><span style="font-weight:600">${e(i.name)}</span><span style="opacity:.65;white-space:nowrap;font-size:.8rem">dispo : ${e(Formats.qtyText(this._avail(i)) + (i.unit ? ' ' + i.unit : ''))}</span></div>`).join('')
       : '<div style="text-align:center;opacity:.6;padding:24px;font-size:.85rem">Aucun article trouvé.</div>';
   },
