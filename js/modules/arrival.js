@@ -74,6 +74,13 @@ const Arrival = {
     this._lines = [{ id: ++this._id, itemId: item.id, unit: '', qty: qtyBase, price: unitCost, policy: 'avg', upd: false, sugg: null }];
     this._clear = true; this.show();
   },
+  // Un produit scanné pendant l'arrivage : ajoute une ligne, ou +1 sur la ligne existante
+  scanned(it) {
+    let l = this._lines.find(x => x.itemId === it.id);
+    if (l) l.qty = (Number(l.qty) || 0) + 1;
+    else { l = this._lines.find(x => !x.itemId); if (!l) { this.addLine(); l = this._lines[this._lines.length - 1]; } l.itemId = it.id; l.unit = ''; l.qty = 1; if (l.price === '') l.price = it.buy || ''; }
+    this.renderLines(); UI.toast(`${it.name} : ${this.qt(l.qty)}`, 'success');
+  },
   addLine() { this._lines.push({ id: ++this._id, itemId: '', unit: '', qty: '', price: '', policy: 'avg', upd: false, sugg: null }); },
   show() {
     document.getElementById('arr-overlay')?.remove();

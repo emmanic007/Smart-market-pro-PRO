@@ -1,0 +1,93 @@
+'use strict';
+/* ═══════════════ SCANNER — douchette (clavier) et caméra ═══════════════
+   Un scan = un code (champ « code-barres » du produit). Selon l'écran ouvert : ajoute au panier, sélectionne dans la vente,
+   ajoute à un arrivage, ou affiche la fiche du produit. */
+const Scanner = {
+  _buf: '', _last: 0, _fast: 0, _el: null, _startVal: null, _cam: null,
+  find(code) { const c = String(code).trim().toLowerCase(); return DB.data.items.find(i => i.code && String(i.code).trim().toLowerCase() === c) || null; },
+  vis(id) { const e = document.getElementById(id); return !!(e && e.getClientRects().length); },
+  beep(ok) { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = ok ? 1000 : 300; g.gain.value = .08; o.connect(g); g.connect(a.destination); o.start(); setTimeout(() => { o.stop(); a.close(); }, ok ? 90 : 260); } catch (_) {} },
+
+  /* ── Douchette USB / Bluetooth : elle « tape » le code très vite puis Entrée ── */
+  key(e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const now = Date.now(), gap = now - this._last;
+    if (e.key === 'Enter') {
+      const code = this._buf, fast = this._fast >= 3; this._buf = ''; this._fast = 0;
+      if (code.length >= 4 && fast && gap < 120) {
+        e.preventDefault(); e.stopPropagation();
+        const el = this._el; if (el && this._startVal !== null && 'value' in el) { el.value = this._startVal; el.dispatchEvent(new Event('input', { bubbles: true })); }   // retire le code tapé dans le champ
+        this.handle(code);
+      }
+      return;
+    }
+    if (e.key.length !== 1) return;
+    if (gap > 60) { this._buf = e.key; this._fast = 0; this._el = e.target; this._startVal = (e.target && 'value' in e.target) ? e.target.value : null; }
+    else { this._buf += e.key; this._fast++; }
+    this._last = now;
+  },
+
+  handle(code) {
+    const it = this.find(code);
+    if (!it) { this.beep(false); UI.toast(`Code inconnu : ${code}`, 'warning'); return; }
+    this.beep(true);
+    const grid = document.getElementById('fam-ov') && document.querySelector(`.g-q[data-id="${it.id}"]`);
+    if (grid) { grid.value = (Number(grid.value) || 0) + 1; UI.toast(`${it.name} : +1`, 'success'); return; }                                   // arrivage en grille : chaque paire scannée = +1
+    if (document.getElementById('arr-overlay') && typeof Arrival !== 'undefined') { Arrival.scanned(it); return; }                             // arrivage
+    if (typeof SellerMode !== 'undefined' && SellerMode._active) { SellerMode.addToCart(it.id, ''); return; }                                  // caisse vendeur : ajout au panier
+    if (this.vis('s-item-btn') || this.vis('s-item')) {                                                                                         // vente classique : sélection + quantité
+      const sel = document.getElementById('s-item'), q = document.getElementById('s-qty');
+      if (sel.value === it.id) { if (q) q.value = (Number(q.value) || 0) + 1; }
+      else { sel.value = it.id; sel.dispatchEvent(new Event('change', { bubbles: true })); if (q) q.value = 1; }
+      if (typeof Sales !== 'undefined') { Sales.syncFields(); Sales.validate(); }
+      UI.toast(`${it.name} sélectionné — vérifie puis valide`, 'success'); return;
+    }
+    this.info(it);
+  },
+  info(it) {
+    document.getElementById('sc-info')?.remove();
+    const e = Utils.esc, d = document.createElement('div');
+    d.id = 'sc-info'; d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99998;display:flex;align-items:flex-end;justify-content:center';
+    d.onclick = ev => { if (ev.target === d) d.remove(); };
+    const stock = typeof Formats !== 'undefined' ? Formats.stockShort(it) : it.qty;
+    d.innerHTML = `<div style="background:var(--bg2,#0b1117);border:1px solid var(--border,#2a3441);border-radius:18px 18px 0 0;width:100%;max-width:520px;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))">
+      <div style="font-weight:800;font-size:1.05rem">${e(it.name)}</div><div style="opacity:.7;font-size:.8rem;margin:4px 0 12px">Stock : <strong>${e(stock)}</strong> · Vente ${Utils.currency(it.sell)} · Achat ${Utils.currency(it.buy)}${it.band ? ' · tranche ' + e(it.band) : ''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('sc-info').remove();Arrival.openWith(DB.data.items.find(i=>i.id==='${e(it.id)}'),'', ${Number(it.buy) || 0})">Arrivage</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('sc-info').remove();Stock.openEdit('${e(it.id)}')">Modifier</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('sc-info').remove();Labels.open('${e(it.id)}')">Étiquette</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('sc-info').remove()">Fermer</button></div></div>`;
+    document.body.appendChild(d);
+  },
+
+  /* ── Caméra ── */
+  async openCamera() {
+    this.closeCamera();
+    const d = document.createElement('div');
+    d.id = 'sc-cam'; d.style.cssText = 'position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column';
+    d.innerHTML = `<video id="sc-video" playsinline muted style="flex:1;width:100%;object-fit:cover"></video>
+      <div style="position:absolute;left:12%;right:12%;top:30%;height:30%;border:2px solid rgba(0,230,118,.9);border-radius:14px;pointer-events:none"></div>
+      <div id="sc-msg" style="position:absolute;left:0;right:0;top:12px;text-align:center;color:#fff;font-size:.85rem;padding:0 16px;text-shadow:0 1px 4px #000">Place le code dans le cadre</div>
+      <button type="button" class="btn btn-primary" style="position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px))" onclick="Scanner.closeCamera()">Terminer</button>`;
+    document.body.appendChild(d);
+    const msg = t => { const m = document.getElementById('sc-msg'); if (m) m.textContent = t; };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return msg('La caméra n\'est pas disponible ici. Utilise une douchette ou ouvre l\'app dans Chrome.');
+    if (!('BarcodeDetector' in window)) return msg('Ce téléphone ne sait pas lire les codes avec la caméra. Utilise une douchette, ou ouvre l\'app dans Chrome.');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      const v = document.getElementById('sc-video'); if (!v) { stream.getTracks().forEach(t => t.stop()); return; }
+      v.srcObject = stream; await v.play();
+      const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] });
+      let lastCode = '', lastT = 0; this._cam = { stream, timer: null };
+      this._cam.timer = setInterval(async () => {
+        try {
+          const r = await det.detect(v); if (!r.length) return;
+          const c = r[0].rawValue, t = Date.now(); if (c === lastCode && t - lastT < 1800) return;
+          lastCode = c; lastT = t; this.handle(c); msg('Dernier code : ' + c);
+        } catch (_) {}
+      }, 250);
+    } catch (err) { msg(err && err.name === 'NotAllowedError' ? 'Autorise l\'accès à la caméra pour scanner.' : 'Caméra indisponible : ' + (err && err.message || err)); }
+  },
+  closeCamera() { if (this._cam) { clearInterval(this._cam.timer); this._cam.stream.getTracks().forEach(t => t.stop()); this._cam = null; } document.getElementById('sc-cam')?.remove(); },
+  init() { document.addEventListener('keydown', e => this.key(e), true); }
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => Scanner.init()); else Scanner.init();

@@ -864,6 +864,8 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
         oninput="Stock.filterTable(this.value)">
       <button type="button" class="btn btn-primary btn-sm" onclick="Arrival.open()">Nouvel arrivage</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="Families.open()">Modèles et variantes</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="Labels.open()">Étiquettes</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="Scanner.openCamera()">Scanner</button>
       <button type="button" id="fix-buy-btn" class="btn btn-warning btn-sm" style="display:none" onclick="StockFix.run()"></button>
       <button type="button" class="btn btn-ghost btn-sm" onclick="StockLog.open()">📜 Mouvements</button>
     </div>
@@ -1797,6 +1799,8 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
 <script src="js/modules/periodbar.js"></script>
 <script src="js/modules/arrival.js"></script>
 <script src="js/modules/families.js"></script>
+<script src="js/modules/labels.js"></script>
+<script src="js/modules/scanner.js"></script>
 <script src="js/modules/stockfix.js"></script>
 <script src="js/modules/itempicker.js"></script>
 <script src="js/modules/transfer.js"></script>
