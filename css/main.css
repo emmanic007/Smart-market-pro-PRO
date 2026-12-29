@@ -576,3 +576,8 @@ tr.row-selected td { background: transparent; }
 @media(min-width:1025px){.stats-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
 .container>*,.card,.stat-card{min-width:0;max-width:100%;}
 .fit-fix .container *{min-width:0!important;max-width:100%!important;box-sizing:border-box;}
+
+/* Étiquettes : imprimées via la zone d'impression des reçus (#print-area) */
+@media print{#print-area.lbl-mode{display:flex!important;flex-wrap:wrap;gap:1.5mm;max-width:none!important;margin:0!important;padding:0!important;background:#fff;font-family:Arial,sans-serif}@page{margin:5mm}}
+.lbl{box-sizing:border-box;border:.2mm dashed #bbb;padding:1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6mm;overflow:hidden;page-break-inside:avoid;background:#fff;color:#000;font-family:Arial,sans-serif}
+.lbl-sym svg{width:100%;height:auto;display:block}.lbl-txt{text-align:center;line-height:1.15;width:100%}.lbl-n{font-size:7pt;font-weight:700;overflow:hidden;max-height:2.4em}.lbl-p{font-size:9pt;font-weight:800}

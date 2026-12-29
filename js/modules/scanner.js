@@ -64,18 +64,18 @@ const Scanner = {
     this.closeCamera();
     const d = document.createElement('div');
     d.id = 'sc-cam'; d.style.cssText = 'position:fixed;inset:0;background:#000;z-index:99999;display:flex;flex-direction:column';
-    d.innerHTML = `<video id="sc-video" playsinline muted style="flex:1;width:100%;object-fit:cover"></video>
+    d.innerHTML = `<video id="sc-video" playsinline muted disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" style="flex:1;width:100%;object-fit:cover;background:#000;opacity:0"></video>
       <div style="position:absolute;left:12%;right:12%;top:30%;height:30%;border:2px solid rgba(0,230,118,.9);border-radius:14px;pointer-events:none"></div>
       <div id="sc-msg" style="position:absolute;left:0;right:0;top:12px;text-align:center;color:#fff;font-size:.85rem;padding:0 16px;text-shadow:0 1px 4px #000">Place le code dans le cadre</div>
       <button type="button" class="btn btn-primary" style="position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px))" onclick="Scanner.closeCamera()">Terminer</button>`;
     document.body.appendChild(d);
     const msg = t => { const m = document.getElementById('sc-msg'); if (m) m.textContent = t; };
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return msg('La caméra n\'est pas disponible ici. Utilise une douchette ou ouvre l\'app dans Chrome.');
-    if (!('BarcodeDetector' in window)) return msg('Ce téléphone ne sait pas lire les codes avec la caméra. Utilise une douchette, ou ouvre l\'app dans Chrome.');
+    if (!('BarcodeDetector' in window)) return msg('Cet appareil ne sait pas lire les codes avec la caméra (cas des PC Windows). Utilise une douchette, ou un téléphone Android avec Chrome.');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
       const v = document.getElementById('sc-video'); if (!v) { stream.getTracks().forEach(t => t.stop()); return; }
-      v.srcObject = stream; await v.play();
+      v.srcObject = stream; await v.play(); v.style.opacity = 1;
       const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] });
       let lastCode = '', lastT = 0; this._cam = { stream, timer: null };
       this._cam.timer = setInterval(async () => {

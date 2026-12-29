@@ -133,15 +133,11 @@ const Labels = {
     let created = 0, html = '';
     ids.forEach(id => { const it = DB.data.items.find(i => i.id === id); if (!it) return; if (Codes.ensure(it)) created++; for (let k = 0; k < this._cnt[id]; k++) html += this.labelHTML(it); });
     if (created) { DB.save(); UI.renderAll(); }
-    document.getElementById('lbl-print')?.remove(); document.getElementById('lbl-style')?.remove();
-    const st = document.createElement('style'); st.id = 'lbl-style';
-    st.textContent = `#lbl-print{display:none}@media print{body>*:not(#lbl-print){display:none!important}#lbl-print{display:flex!important;flex-wrap:wrap;gap:1.5mm;background:#fff;color:#000}@page{margin:5mm}}
-      .lbl{box-sizing:border-box;border:.2mm dashed #bbb;padding:1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6mm;overflow:hidden;page-break-inside:avoid;background:#fff;color:#000;font-family:Arial,sans-serif}
-      .lbl-sym svg{width:100%;height:auto;display:block}.lbl-txt{text-align:center;line-height:1.15;width:100%}.lbl-n{font-size:7pt;font-weight:700;overflow:hidden;max-height:2.4em}.lbl-p{font-size:9pt;font-weight:800}`;
-    const box = document.createElement('div'); box.id = 'lbl-print'; box.innerHTML = html;
-    document.head.appendChild(st); document.body.appendChild(box);
+    const box = document.getElementById('print-area');
+    if (!box) return UI.toast('Zone d\'impression introuvable.', 'danger');
+    box.innerHTML = html; box.classList.add('lbl-mode');
     this.close();
-    const done = () => { box.remove(); st.remove(); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done); setTimeout(() => window.print(), 150); setTimeout(done, 120000);
+    const done = () => { box.classList.remove('lbl-mode'); box.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done); setTimeout(() => window.print(), 150); setTimeout(done, 60000);
   }
 };
