@@ -745,6 +745,7 @@ s.addEventListener('click',out);setTimeout(out,rm?400:2300)})();
     <div class="card-title" data-i18n="dash_quick_actions">⚡ Actions Rapides</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
       <button class="btn btn-primary" onclick="UI.switchTab('sales')" style="flex-direction:column;gap:4px;padding:16px 10px"><span style="font-size:1.4rem">🛒</span><span style="font-size:.72rem" data-i18n="btn_add_sale">Nouvelle Vente</span></button>
+      <button class="btn btn-secondary" onclick="Scanner.openSale()" style="flex-direction:column;gap:4px;padding:16px 10px"><span style="font-size:1.4rem">🔍</span><span style="font-size:.72rem">Vente par scan</span></button>
       <button class="btn btn-ghost" onclick="UI.switchTab('stock')" style="flex-direction:column;gap:4px;padding:16px 10px"><span style="font-size:1.4rem">📦</span><span style="font-size:.72rem" data-i18n="dash_manage_stock">Gérer le Stock</span></button>
       <button class="btn btn-ghost admin-only" onclick="UI.switchTab('analytics')" style="flex-direction:column;gap:4px;padding:16px 10px"><span style="font-size:1.4rem">📈</span><span style="font-size:.72rem" data-i18n="dash_view_analytics">Voir Analyses</span></button>
       <button class="btn btn-ghost admin-only" onclick="UI.switchTab('debts')" style="flex-direction:column;gap:4px;padding:16px 10px"><span style="font-size:1.4rem">💳</span><span style="font-size:.72rem" data-i18n="nav_debts_full">Dettes Clients</span></button>
