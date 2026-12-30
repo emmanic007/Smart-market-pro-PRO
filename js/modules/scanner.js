@@ -36,19 +36,13 @@ const Scanner = {
     if (document.getElementById('arr-overlay') && typeof Arrival !== 'undefined') { Arrival.scanned(it); return; }                             // arrivage
     if (document.getElementById('sc-sale')) { SellerMode.addToCart(it.id, ''); this.renderSale(); return; }                                   // vente par scan
     if (typeof SellerMode !== 'undefined' && SellerMode._active) { SellerMode.addToCart(it.id, ''); return; }                                  // caisse vendeur : ajout au panier
-    if (this.vis('s-item-btn') || this.vis('s-item')) {                                                                                         // vente classique : sélection + quantité
-      const sel = document.getElementById('s-item'), q = document.getElementById('s-qty');
-      if (sel.value === it.id) { if (q) q.value = (Number(q.value) || 0) + 1; }
-      else { sel.value = it.id; sel.dispatchEvent(new Event('change', { bubbles: true })); if (q) q.value = 1; }
-      if (typeof Sales !== 'undefined') { Sales.syncFields(); Sales.validate(); }
-      UI.toast(`${it.name} sélectionné — vérifie puis valide`, 'success'); return;
-    }
-    this.info(it);
+    if (this.vis('stock-search')) { this.info(it); return; }                                                                                  // onglet Stock : fiche du produit
+    this.openSale(!document.getElementById('sc-cam'), it);                                                                                    // ailleurs : vente par scan, plusieurs produits à la suite
   },
   info(it) {
     document.getElementById('sc-info')?.remove();
     const e = Utils.esc, d = document.createElement('div');
-    d.id = 'sc-info'; d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99998;display:flex;align-items:flex-end;justify-content:center';
+    d.id = 'sc-info'; d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100001;display:flex;align-items:flex-end;justify-content:center';
     d.onclick = ev => { if (ev.target === d) d.remove(); };
     const stock = typeof Formats !== 'undefined' ? Formats.stockShort(it) : it.qty;
     d.innerHTML = `<div style="background:var(--bg2,#0b1117);border:1px solid var(--border,#2a3441);border-radius:18px 18px 0 0;width:100%;max-width:520px;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))">
@@ -94,10 +88,10 @@ const Scanner = {
   closeCamera() { if (this._cam) { clearInterval(this._cam.timer); this._cam.stream.getTracks().forEach(t => t.stop()); this._cam = null; } document.getElementById('sc-cam')?.remove(); },
 
   /* ── Vente par scan : on scanne, le panier se remplit, on valide ── */
-  async openSale() {
-    this.closeCamera(); document.getElementById('sc-sale')?.remove();
+  async openSale(noCam, first) {
     if (typeof SellerMode === 'undefined') return;
-    SellerMode._cart = [];
+    if (document.getElementById('sc-sale')) { if (first) { SellerMode.addToCart(first.id, ''); this.renderSale(); } return; }
+    this.closeCamera(); SellerMode._cart = [];
     const d = document.createElement('div');
     d.id = 'sc-sale'; d.style.cssText = 'position:fixed;inset:0;background:var(--bg,#05080c);z-index:99997;display:flex;flex-direction:column';
     d.innerHTML = `<div style="position:relative;height:34vh;background:#000;flex:none">${this.VID}
@@ -110,17 +104,20 @@ const Scanner = {
           <button type="button" class="btn btn-secondary btn-sm" onclick="Scanner.closeSale()">Fermer</button>
           <button type="button" class="btn btn-primary" style="min-width:150px" onclick="Scanner.validateSale()">Valider la vente</button></div></div>`;
     document.body.appendChild(d);
+    if (first) SellerMode.addToCart(first.id, '');
     this.renderSale();
-    await this._startCam(document.getElementById('sc-video'), t => { const m = document.getElementById('ss-msg'); if (m) m.textContent = t; });
+    if (!noCam) await this._startCam(document.getElementById('sc-video'), t => { const m = document.getElementById('ss-msg'); if (m) m.textContent = t; });
+    else { const m = document.getElementById('ss-msg'); if (m) m.textContent = 'Scanne chaque produit : le panier se remplit'; }
   },
   renderSale() {
     const box = document.getElementById('ss-cart'); if (!box) return;
     const c = SellerMode._cart, e = Utils.esc, tot = c.reduce((t, x) => t + x.price * x.qty, 0);
-    box.innerHTML = c.length ? c.map(x => { const k = e(x.key || x.itemId); return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border,#1f2933)"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:.88rem">${e(x.itemName)}${x.fmtName ? ' — ' + e(x.fmtName) : ''}</div><div style="font-size:.7rem;opacity:.65">${Utils.currency(x.price)}</div></div>
+    box.innerHTML = c.length ? c.map(x => { const k = e(x.key || x.itemId); return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border,#1f2933)"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:.88rem">${e(x.itemName)}${x.fmtName ? ' — ' + e(x.fmtName) : ''}</div><div style="display:flex;align-items:center;gap:6px;margin-top:3px"><input type="number" inputmode="decimal" min="0" step="any" value="${x.price}" onchange="Scanner.priceSale('${k}',this.value)" style="width:86px;margin:0;padding:4px 6px;font-size:.78rem${x.price < x.buy ? ';border-color:var(--danger)' : ''}"><span style="font-size:.66rem;opacity:.65">${x.price < x.buy ? 'sous le coût !' : 'prix modifiable'}</span></div></div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="Scanner.qtySale('${k}',-1)">−</button><strong style="min-width:22px;text-align:center">${x.qty}</strong><button type="button" class="btn btn-secondary btn-sm" onclick="Scanner.qtySale('${k}',1)">+</button>
         <div style="min-width:70px;text-align:right;font-weight:700">${Utils.currency(x.price * x.qty)}</div></div>`; }).join('') : '<div style="text-align:center;opacity:.6;padding:26px;font-size:.85rem">Panier vide : scanne un produit.</div>';
     const t = document.getElementById('ss-total'); if (t) t.textContent = Utils.currency(tot);
   },
+  priceSale(key, v) { const x = SellerMode._cart.find(c => (c.key || c.itemId) === key), n = Number(v); if (x && !isNaN(n) && n >= 0) x.price = n; this.renderSale(); },
   qtySale(key, d) { SellerMode.changeQty(key, d); this.renderSale(); },
   async validateSale() {
     if (!SellerMode._cart.length) return UI.toast('Le panier est vide.', 'warning');
